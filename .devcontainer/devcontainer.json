@@ -1,0 +1,12 @@
+{
+  "name": "Tree-sitter Makefile Unit Testing",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": []
+    }
+  }
+}
