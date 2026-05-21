@@ -1,274 +1,126 @@
-const CHARSET = 'a-zA-Z0-9%\\+\\-\\.@_\\*\\?\\/';
-const ESCAPE_SET = 'abtnvfrE!"#\\$&\'\\(\\)\\*,;<>\\?\\[\\\\\\]^`{\\|}~'
-
-const NL = token.immediate(/[\r\n]+/);
-const WS = token.immediate(/[\t ]+/);
-const SPLIT = alias(token.immediate(seq('\\', /\r?\n|\r/)), '\\');
-
-const AUTOMATIC_VARS = [ '@', '%', '<', '?', '^', '+', '/', '*' ];
-
-const DEFINE_OPS = ['=', ':=', '::=', '?=', '+='];
-
-const FUNCTIONS = [
-    'subst',
-    'patsubst',
-    'strip',
-    'findstring',
-    'filter',
-    'filter-out',
-    'sort',
-    'word',
-    'words',
-    'wordlist',
-    'firstword',
-    'lastword',
-    'dir',
-    'notdir',
-    'suffix',
-    'basename',
-    'addsuffix',
-    'addprefix',
-    'join',
-    'wildcard',
-    'realpath',
-    'abspath',
-    'error',
-    'warning',
-    'info',
-    'origin',
-    'flavor',
-    'foreach',
-    'if',
-    'or',
-    'and',
-    'call',
-    'eval',
-    'file',
-    'value',
-];
+/**
+ * @file Makefile grammar for tree-sitter
+ * @license MIT
+ * @see {@link https://www.gnu.org/software/make/manual/make.html|GNU Make Manual}
+ */
 
 module.exports = grammar({
     name: 'makefile',
 
-    word: $ => $.word,
-
-    inline: $ => [
-        $._targets,
-        $._target_pattern,
-        $._prerequisites_pattern,
-        $._prerequisites,
-        $._order_only_prerequisites,
-        $._target_or_pattern_assignment,
-
-        $._primary,
-        $._name,
-        $._string,
-    ],
-
     extras: $ => [
-        /[\s]/,
-        alias(token(seq('\\',/\r?\n|\r/)), '\\'),
-        $.comment
+        $.comment,
+        /[ \t\f\v]/,
+        alias(token(seq('\\', /[\r\n]+/)), '\\'),
     ],
 
-    conflicts: $ => [],
-
-    precedences: $ => [],
+    conflicts: $ => [
+        [$._instruction, $.variable_assignment],
+        [$._instruction, $._rule],
+        [$.variable_assignment, $._rule],
+        [$.word, $.text],
+        [$.text],
+        [$.word],
+        [$.variable_name, $.text],
+        [$.variable_name, $._word],
+        [$.targets, $.word],
+        [$._cond_args, $.string],
+        [$._arguments, $.text],
+        [$.variable_name],
+        [$._word],
+        [$.targets],
+        [$.prerequisites, $.word],
+        [$.prerequisites, $._word],
+        [$._recipe_line],
+        [$._rule_body],
+        [$._directive, $.variable_assignment],
+        [$.export_directive, $.variable_assignment],
+        [$.unexport_directive, $.variable_assignment],
+        [$.override_directive, $.variable_assignment],
+        [$.private_directive, $.variable_assignment],
+        [$._variable_modifier, $.export_directive],
+        [$._variable_modifier, $.unexport_directive],
+        [$.variable_assignment, $.define_directive_top],
+    ],
 
     rules: {
+        makefile: $ => repeat(choice(
+            $._instruction,
+            $._nl
+        )),
 
-        // 3.1
-        makefile: $ => repeat($._thing),
-
-        _thing: $ => choice(
-            $.rule,
-            $._variable_definition,
+        _instruction: $ => choice(
+            $.variable_assignment,
+            $._rule,
             $._directive,
-            seq($._function, NL)
+            $.conditional,
         ),
 
-        // Rules {{{
-        // 2.1
-        rule: $ => choice(
-            $._ordinary_rule,
-            $._static_pattern_rule,
-        ),
-
-        _ordinary_rule: $ => prec.right(seq(
-            $._targets,
-            choice(':', '&:', '::'),
-            optional(WS),
-            optional($._prerequisites),
+        // 6.5 Setting Variables
+        variable_assignment: $ => seq(
+            optional(seq(field('targets', $.targets), ':')),
+            repeat(field('modifier', $._variable_modifier)),
             choice(
-                $.recipe,
-                NL
-            )
-        )),
+                seq(
+                    field('name', $.variable_name),
+                    field('operator', choice('=', ':=', '::=', '?=', '+=', '!=')),
+                    optional(field('value', $.text))
+                ),
+                $.define_directive
+            ),
+            $._nl
+        ),
 
-        // 4.12.1
-        _static_pattern_rule: $ => prec.right(seq(
-            $._targets,
+        _variable_modifier: $ => choice('override', 'export', 'unexport', 'private'),
+
+        variable_name: $ => repeat1($._word),
+        targets: $ => repeat1($._word),
+
+        prerequisites: $ => choice(
+            seq(repeat1($._word), optional(seq('|', repeat1($._word)))),
+            seq('|', repeat1($._word))
+        ),
+
+        // 4.2 Rule Syntax
+        _rule: $ => choice(
+            $.ordinary_rule,
+            $.static_pattern_rule
+        ),
+
+        ordinary_rule: $ => seq(
+            field('targets', $.targets),
+            field('operator', choice(':', '::', '&:')),
+            optional(field('prerequisites', $.prerequisites)),
+            $._rule_body
+        ),
+
+        static_pattern_rule: $ => seq(
+            field('targets', $.targets),
             ':',
-            optional(WS),
-            $._target_pattern,
+            field('target_pattern', $._word),
             ':',
-            optional(WS),
-            optional($._prerequisites_pattern),
+            optional(field('prerequisites', $.prerequisites)),
+            $._rule_body
+        ),
+
+        _rule_body: $ => seq(
             choice(
-                $.recipe,
-                NL
-            )
-        )),
-
-        _targets: $ => alias($.list, $.targets),
-
-        // LINT: List shall have length one
-        _target_pattern: $ => field(
-            'target',
-            alias($.list, $.pattern_list)
-        ),
-
-        // 4.3
-        _prerequisites: $ => choice(
-            $._normal_prerequisites,
-            seq(
-                optional($._normal_prerequisites),
-                '|',
-                $._order_only_prerequisites
+                seq(';', optional($._recipe_line), $._nl),
+                $._nl
             ),
-        ),
-
-        _normal_prerequisites: $ => field(
-            'normal',
-            alias($.list, $.prerequisites),
-        ),
-
-        _order_only_prerequisites: $ => field(
-            'order_only',
-            alias($.list, $.prerequisites)
-        ),
-
-        _prerequisites_pattern: $ => field(
-            'prerequisite',
-            alias($.list, $.pattern_list)
-        ),
-
-        recipe: $ => prec.right(choice(
-            // the first recipe line may be attached to the
-            // target-and-prerequisites line with a semicolon
-            // in between
-            seq(
-                $._attached_recipe_line,
-                NL,
-                repeat(choice(
-                    $.conditional,
-                    $._prefixed_recipe_line,
-                ))
-            ),
-            seq(
-                NL,
-                repeat1(choice(
-                    $.conditional,
-                    $._prefixed_recipe_line
-                ))
-            ),
-        )),
-
-        _attached_recipe_line: $ => seq(
-            ';',
-            optional($.recipe_line)
+            repeat($._prefixed_recipe_line)
         ),
 
         _prefixed_recipe_line: $ => seq(
             $._recipeprefix,
-            optional($.recipe_line),
-            NL
+            optional($._recipe_line),
+            $._nl
         ),
 
-        recipe_line: $ => seq(
-            optional(choice(
-                ...['@', '-', '+'].map(c => token(prec(1,c)))
-            )),
-            optional(seq(
-                alias($.shell_text_with_split, $.shell_text),
-                repeat(seq(
-                    // splited recipe lines may start with .RECIPEPREFIX
-                    // that shall not be part of the shell_code
-                    optional($._recipeprefix),
-                    alias($.shell_text_with_split, $.shell_text),
-                )),
-                optional($._recipeprefix),
-            )),
-            alias($._shell_text_without_split, $.shell_text),
-        ),
-        // }}}
-        // Variables {{{
-        _variable_definition: $ => choice(
-            $.VPATH_assignment,
-            $.RECIPEPREFIX_assignment,
-            $.variable_assignment,
-            $.shell_assignment,
-            $.define_directive
-        ),
+        _recipeprefix: $ => '\t',
 
-        // 4.5.1
-        VPATH_assignment: $ => seq(
-            field('name','VPATH'),
-            optional(WS),
-            field('operator',choice(...DEFINE_OPS)),
-            field('value',$.paths),
-            NL
-        ),
+        _recipe_line: $ => alias($.text, $.recipe_line),
 
-        RECIPEPREFIX_assignment: $ => seq(
-            field('name','.RECIPEPREFIX'),
-            optional(WS),
-            field('operator',choice(...DEFINE_OPS)),
-            field('value', $.text),
-            NL
-        ),
-
-        // 6.5
-        variable_assignment: $ => seq(
-            optional($._target_or_pattern_assignment),
-            $._name,
-            optional(WS),
-            field('operator',choice(...DEFINE_OPS)),
-            optional(WS),
-            optional(field('value', $.text)),
-            NL
-        ),
-
-        _target_or_pattern_assignment: $ => seq(
-            field('target_or_pattern', $.list),
-            ':',
-            optional(WS),
-        ),
-
-        shell_assignment: $ => seq(
-            field('name',$.word),
-            optional(WS),
-            field('operator','!='),
-            optional(WS),
-            field('value',$._shell_command),
-            NL
-        ),
-
-        define_directive: $ => seq(
-            'define',
-            field('name',$.word),
-            optional(WS),
-            optional(field('operator',choice(...DEFINE_OPS))),
-            optional(WS),
-            NL,
-            optional(field('value',
-                alias(repeat1($._rawline), $.raw_text)
-            )),
-            token(prec(1,'endef')),
-            NL
-        ),
-        // }}}
-        // Directives {{{
+        // Directives
         _directive: $ => choice(
             $.include_directive,
             $.vpath_directive,
@@ -276,347 +128,143 @@ module.exports = grammar({
             $.unexport_directive,
             $.override_directive,
             $.undefine_directive,
-            $.private_directive,
-            $.conditional
+            $.load_directive,
+            $.define_directive_top
         ),
 
-        // 3.3
-        include_directive: $ => choice(
-            seq( 'include', field('filenames',$.list), NL),
-            seq('sinclude', field('filenames',$.list), NL),
-            seq('-include', field('filenames',$.list), NL),
+        include_directive: $ => seq(choice('include', '-include', 'sinclude'), repeat1($._word), $._nl),
+        vpath_directive: $ => seq('vpath', optional(seq($._word, optional(repeat1($._word)))), $._nl),
+
+        export_directive: $ => seq('export', optional(repeat1($._word)), $._nl),
+        unexport_directive: $ => seq('unexport', repeat1($._word), $._nl),
+        override_directive: $ => seq('override', $.undefine_directive),
+        undefine_directive: $ => seq('undefine', $._word, $._nl),
+        private_directive: $ => seq('private', $.variable_assignment), // Should be handled by variable_assignment but keep for safety
+
+        load_directive: $ => seq('load', repeat1($._word), $._nl),
+
+        define_directive_top: $ => seq(
+            repeat(field('modifier', $._variable_modifier)),
+            $.define_directive,
+            $._nl
         ),
 
-        // 4.5.2
-        vpath_directive: $ => choice(
-            seq('vpath', NL),
-            seq('vpath', field('pattern', $.word), NL),
-            seq('vpath', field('pattern', $.word), field('directories', $.paths), NL)
+        define_directive: $ => seq(
+            'define',
+            field('name', $._word),
+            optional(field('operator', choice('=', ':=', '::=', '?=', '+=', '!=', ''))),
+            $._nl,
+            optional(field('value', alias(repeat1($._raw_line), $.raw_text))),
+            'endef'
         ),
 
-        // 5.7.2
-        export_directive: $ => choice(
-            seq('export', NL),
-            seq('export', field('variables', $.list), NL),
-            seq('export', $.variable_assignment)
-        ),
+        _raw_line: $ => seq(/[^\n]*/, $._nl),
 
-        // 5.7.2
-        unexport_directive: $ => choice(
-            seq('unexport', NL),
-            seq('unexport', field('variables', $.list), NL),
-        ),
-
-        // 6.7
-        override_directive: $ => choice(
-            seq('override', $.define_directive),
-            seq('override', $.variable_assignment),
-            seq('override', $.undefine_directive),
-        ),
-
-        // 6.9
-        undefine_directive: $ => seq(
-            'undefine', field('variable', $.word), NL
-        ),
-
-        // 6.13
-        private_directive: $ => seq(
-            'private', $.variable_assignment
-        ),
-        // }}}
-        // Conditionals {{{
-        // 7
+        // 7 Conditionals
         conditional: $ => seq(
-            field('condition', $._conditional_directives),
-            optional(field('consequence', $._conditional_consequence)),
-            repeat($.elsif_directive),
-            optional($.else_directive),
+            choice($.ifeq, $.ifneq, $.ifdef, $.ifndef),
+            repeat(choice($._instruction, $._prefixed_recipe_line, $._nl)),
+            repeat($.elsif),
+            optional($.else),
             'endif',
-            NL
+            $._nl
         ),
 
-        elsif_directive: $ => seq(
-            'else',
-            field('condition', $._conditional_directives),
-            optional(field('consequence', $._conditional_consequence)),
+        ifeq: $ => seq('ifeq', $._cond_args, $._nl),
+        ifneq: $ => seq('ifneq', $._cond_args, $._nl),
+        ifdef: $ => seq('ifdef', $._word, $._nl),
+        ifndef: $ => seq('ifndef', $._word, $._nl),
+
+        _cond_args: $ => choice(
+            seq('(', optional($.text), ',', optional($.text), ')'),
+            seq($._word, $._word),
+            seq('"', optional($.text), '"', '"', optional($.text), '"'),
+            seq("'", optional($.text), "'", "'", optional($.text), "'"),
+            seq('"', optional($.text), '"', ',', '"', optional($.text), '"'),
+            seq("'", optional($.text), "'", ',', "'", optional($.text), "'"),
         ),
 
-        else_directive: $ => seq(
-            'else',
-            NL,
-            optional(field('consequence', $._conditional_consequence)),
+        elsif: $ => seq('else', choice($.ifeq, $.ifneq, $.ifdef, $.ifndef), repeat(choice($._instruction, $._prefixed_recipe_line, $._nl))),
+        else: $ => seq('else', $._nl, repeat(choice($._instruction, $._prefixed_recipe_line, $._nl))),
+
+        // Common
+        _word: $ => choice(
+            $.word,
+            $.variable_reference,
+            $.function_call,
+            $.automatic_variable,
+            $.archive
         ),
 
-        _conditional_directives: $ => choice(
-            $.ifeq_directive,
-            $.ifneq_directive,
-            $.ifdef_directive,
-            $.ifndef_directive
-        ),
-
-        _conditional_consequence: $ => repeat1(choice(
-            $._thing,
-            $._prefixed_recipe_line
+        word: $ => token(seq(
+            choice(
+                /[^ \t\r\n:=#\(\)\{\}\|&;'"\\]/,
+                seq('\\', /./)
+            ),
+            repeat(choice(
+                /[^ \t\r\n:=#\(\)\{\}\|&;'"\\]/,
+                seq('\\', /./)
+            ))
         )),
 
-        ifeq_directive: $ => seq(
-            'ifeq', $._conditional_args_cmp, NL
-        ),
-
-        ifneq_directive: $ => seq(
-            'ifneq', $._conditional_args_cmp, NL
-        ),
-
-        ifdef_directive: $ => seq(
-            'ifdef', field('variable', $._primary), NL
-        ),
-
-        ifndef_directive: $ => seq(
-            'ifndef', field('variable', $._primary), NL
-        ),
-
-        _conditional_args_cmp: $ => choice(
-            seq(
-                '(',
-                optional(field('arg0', $._primary)),
-                ',',
-                optional(field('arg1', $._primary)),
-                ')'
-            ),
-            seq(
-                field('arg0', $._primary),
-                field('arg1', $._primary),
-            ),
-        ),
-
-        // }}}
-        // Variables {{{
-        _variable: $ => choice(
-            $.variable_reference,
-            $.substitution_reference,
-            $.automatic_variable,
-        ),
-
         variable_reference: $ => seq(
-            choice('$','$$'),
+            choice('$', '$$'),
             choice(
-                delimitedVariable($._primary),
-                // TODO are those legal? $) $$$
-                alias(token.immediate(/./), $.word), // match any single digit
-                //alias(token.immediate('\\\n'), $.word)
+                /[^\s\(\)\{\}]/,
+                seq('(', $.text, ')'),
+                seq('{', $.text, '}')
             )
         ),
 
-        // 6.3.1
-        substitution_reference: $ => seq(
-            choice('$','$$'),
-            delimitedVariable(seq(
-                field('text',$._primary),
-                ':',
-                field('pattern',$._primary),
-                '=',
-                field('replacement',$._primary),
-            )),
-        ),
-
-        // 10.5.3
         automatic_variable: $ => seq(
-            choice('$','$$'),
+            choice('$', '$$'),
             choice(
-                choice(
-                    ...AUTOMATIC_VARS
-                        .map(c => token.immediate(prec(1,c)))
-                ),
-                delimitedVariable(seq(
-                    choice(
-                        ...AUTOMATIC_VARS
-                            .map(c => token(prec(1,c)))
-                    ),
-                    optional(choice(
-                        token.immediate('D'),
-                        token.immediate('F')
-                    )),
-                ))
+                choice('@', '%', '<', '?', '^', '+', '/', '*'),
+                seq(choice('(', '{'), choice('@', '%', '<', '?', '^', '+', '/', '*'), optional(choice('D', 'F')), choice(')', '}'))
             )
-        ),
-        // }}}
-        // Functions {{{
-        _function: $ => choice(
-            $.function_call,
-            $.shell_function,
         ),
 
         function_call: $ => seq(
-            choice('$','$$'),
-            token.immediate('('),
-            field('function', choice(
-                ...FUNCTIONS.map(f => token.immediate(f))
-            )),
-            optional(WS),
-            $.arguments,
-            ')'
+            choice('$', '$$'),
+            choice(
+                seq('(', field('function', $.function_name), optional($._function_arguments), ')'),
+                seq('{', field('function', $.function_name), optional($._function_arguments), '}')
+            )
         ),
 
-        arguments: $ => seq(
-            field('argument',$.text),
-            repeat(seq(
-                ',',
-                field('argument',$.text),
-            ))
+        _function_arguments: $ => seq(
+            /[ \t\f\v]+/,
+            $._arguments
         ),
 
-        // 8.13
-        shell_function: $ => seq(
-            choice('$','$$'),
-            token.immediate('('),
-            field('function', 'shell'),
-            optional(WS),
-            $._shell_command,
-            ')'
-        ),
-        // }}}
-        // Primary and lists {{{
-        list: $ => prec(1,seq(
-            $._primary,
-            repeat(seq(
-                choice(WS, SPLIT),
-                $._primary
-            )),
-            optional(WS)
-        )),
-
-        paths: $ => seq(
-            $._primary,
-            repeat(seq(
-                choice(...[':',';'].map(c=>token.immediate(c))),
-                $._primary
-            )),
+        function_name: $ => choice(
+            'subst', 'patsubst', 'strip', 'findstring', 'filter', 'filter-out',
+            'sort', 'word', 'wordlist', 'words', 'firstword', 'lastword',
+            'dir', 'notdir', 'suffix', 'basename', 'addsuffix', 'addprefix',
+            'join', 'wildcard', 'realpath', 'abspath', 'error', 'warning',
+            'info', 'origin', 'flavor', 'foreach', 'if', 'or', 'and',
+            'call', 'eval', 'file', 'value', 'shell', 'intcmp', 'let'
         ),
 
-        _primary: $ => choice(
-            $.word,
-            $.archive,
-            $._variable,
-            $._function,
-            $.concatenation,
+        _arguments: $ => choice(
+            seq(optional($.text), repeat1(seq(',', optional($.text)))),
+            $.text
+        ),
+
+        text: $ => repeat1(choice(
+            $._word,
             $.string,
-        ),
-
-        concatenation: $ => prec.right(seq(
-            $._primary,
-            repeat1(prec.left($._primary))
-        )),
-        // }}}
-        // Names {{{
-        _name: $ => field('name',$.word),
-
-        string: $ => field('string',choice(
-            seq('"', optional($._string), '"'),
-            seq("'", optional($._string), "'"),
+            token(prec(-1, /[^$#\n\t,;]+/))
         )),
 
-        _string: $ => repeat1(choice(
-            $._variable,
-            $._function,
-            token(prec(-1,/([^'"$\r\n\\]|\\\\|\\[^\r\n])+/)),
-        )),
-
-        word: $ => token(repeat1(choice(
-            new RegExp ('['+CHARSET+']'),
-            new RegExp ('\\\\['+ESCAPE_SET+']'),
-            new RegExp ('\\\\[0-9]{3}'),
-        ))),
-
-        // 11.1
-        archive: $ => seq(
-            field('archive', $.word),
-            token.immediate('('),
-            field('members', $.list),
-            token.immediate(')'),
-        ),
-        // }}}
-        // Tokens {{{
-        // TODO external parser for .RECIPEPREFIX
-        _recipeprefix: $ => '\t',
-
-        // TODO prefixed line in define is recipe
-        _rawline: $ => token(/.*[\r\n]+/), // any line
-
-        _shell_text_without_split: $ => text($,
-            noneOf(...['\\$', '\\r', '\\n', '\\']),
-            choice(
-                $._variable,
-                $._function,
-                alias('$$',$.escape),
-                alias('//',$.escape),
-            ),
+        string: $ => choice(
+            seq('"', repeat(choice(/[^"$]/, $.variable_reference, $.function_call)), '"'),
+            seq("'", repeat(choice(/[^'$]/, $.variable_reference, $.function_call)), "'"),
         ),
 
-        // The SPLIT chars shall be included the injected code
-        shell_text_with_split: $ => seq(
-            $._shell_text_without_split,
-            SPLIT,
-        ),
+        archive: $ => seq($.word, token.immediate('('), repeat1($.word), ')'),
 
-        _shell_command: $ => alias(
-            $.text,
-            $.shell_command
-        ),
-
-        text: $ => text($,
-            choice(
-                noneOf(...['\\$', '\\(', '\\)', '\\n', '\\r', '\\']),
-                SPLIT
-            ),
-            choice(
-                $._variable,
-                $._function,
-                alias('$$',$.escape),
-                alias('//',$.escape),
-            ),
-        ),
-        // }}}
-
-        comment: $ => token(prec(-1,/#.*/)),
-
+        comment: $ => /#.*/,
+        _nl: $ => /[\r\n]+/,
     }
-
 });
-
-function noneOf(...characters) {
-  const negatedString = characters.map(c => c == '\\' ? '\\\\' : c).join('')
-  return new RegExp('[^' + negatedString + ']')
-}
-
-function delimitedVariable(rule) {
-    return choice(
-        seq(token.immediate('('), rule, ')'),
-        seq(token.immediate('{'), rule, '}')
-    )
-}
-
-function text($, text, fenced_vars) {
-    const raw_text = token(repeat1(choice(
-        text,
-        new RegExp ('\\\\['+ESCAPE_SET+']'),
-        new RegExp ('\\\\[0-9]{3}'),
-        new RegExp ('\\\\[^\n\r]'), // used in cmd like sed \1
-    )))
-    return choice(
-        seq(
-            raw_text,
-            repeat(seq(
-                fenced_vars,
-                optional(raw_text)
-            )),
-        ),
-        seq(
-            fenced_vars,
-            repeat(seq(
-                optional(raw_text),
-                fenced_vars
-            )),
-            optional(raw_text)
-        )
-    )
-}

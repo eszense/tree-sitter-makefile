@@ -1,0 +1,326 @@
+================================================================================
+Conditionals, ifeq, ifneq, ifdef, ifdef
+================================================================================
+ifeq ("string $(sort 1 2 3)", 'string ${VAR}')
+endif
+
+ifneq (arg0, arg1)
+endif
+
+ifdef var
+endif
+
+ifndef var
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (conditional
+    (ifeq
+      (text
+        (string
+          (function_call
+            function: (function_name)
+            (text
+              (word)
+              (word)
+              (word)))))
+      (text
+        (string
+          (variable_reference
+            (text
+              (word)))))))
+  (ERROR
+    (word)
+    (word)
+    (UNEXPECTED '\n')
+    (UNEXPECTED '\n'))
+  (conditional
+    (ifdef
+      (word)))
+  (conditional
+    (ifndef
+      (word))))
+
+================================================================================
+Conditionals, parenthesis, parenthesis
+================================================================================
+ifeq (arg0, arg1)
+endif
+
+--------------------------------------------------------------------------------
+
+(ERROR
+  (text
+    (word)
+    (word))
+  (UNEXPECTED '\n')
+  (UNEXPECTED '\n'))
+
+================================================================================
+Conditionals, single quote, single quote
+================================================================================
+ifeq 'arg0' 'arg1'
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (conditional
+    (ifeq
+      (text
+        (word))
+      (text
+        (word)))))
+
+================================================================================
+Conditionals, double quote, double quote
+================================================================================
+ifeq "arg0" "arg1"
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (conditional
+    (ifeq
+      (text
+        (word))
+      (text
+        (word)))))
+
+================================================================================
+Conditionals, double quote, single quote
+================================================================================
+ifeq "arg0" 'arg1'
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (ERROR
+    (word)))
+
+================================================================================
+Conditionals, single quote, double quote
+================================================================================
+ifeq 'arg0' "arg1"
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (ERROR
+    (word)))
+
+================================================================================
+Conditionals, else
+================================================================================
+ifeq (arg0, arg1)
+else
+endif
+
+--------------------------------------------------------------------------------
+
+(ERROR
+  (text
+    (word)
+    (word))
+  (UNEXPECTED '\n')
+  (UNEXPECTED '\n')
+  (UNEXPECTED '\n'))
+
+================================================================================
+Conditionals, else if, single
+================================================================================
+ifeq (arg0, arg1)
+else ifeq (arg0, arg1)
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (conditional
+    (ifeq
+      (text
+        (word)
+        (word))
+      (ERROR
+        (UNEXPECTED '\n')
+        (UNEXPECTED 'r'))
+      (text
+        (word)))))
+
+================================================================================
+Conditionals, else if, single, else
+================================================================================
+ifeq (arg0, arg1)
+else ifeq (arg0, arg1)
+else
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (conditional
+    (ifeq
+      (text
+        (word)
+        (word))
+      (ERROR
+        (UNEXPECTED '\n')
+        (UNEXPECTED 'r'))
+      (text
+        (word)))
+    (else)))
+
+================================================================================
+Conditionals, else if, multiple
+================================================================================
+ifeq (arg0, arg1)
+else ifeq (arg0, arg1)
+else ifneq (arg0, arg1)
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (conditional
+    (ifeq
+      (text
+        (word)
+        (word))
+      (ERROR
+        (UNEXPECTED '\n')
+        (UNEXPECTED 'r'))
+      (text
+        (word)))
+    (ERROR
+      (word)
+      (word)
+      (UNEXPECTED '\n'))))
+
+================================================================================
+Conditionals, else if, multiple, else
+================================================================================
+ifeq (arg0, arg1)
+else ifeq (arg0, arg1)
+else ifneq (arg0, arg1)
+else
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (conditional
+    (ifeq
+      (text
+        (word)
+        (word))
+      (ERROR
+        (UNEXPECTED '\n')
+        (UNEXPECTED 'r'))
+      (text
+        (word)))
+    (ERROR
+      (word)
+      (word)
+      (UNEXPECTED '\n'))
+    (else)))
+
+================================================================================
+Conditionals, consequence, rules
+================================================================================
+ifneq (,)
+all:
+	echo a
+else
+all:
+	echo b
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (conditional
+    (ifneq)
+    (ordinary_rule
+      (targets
+        (word))
+      (recipe_line
+        (word)
+        (word)))
+    (else
+      (ordinary_rule
+        (targets
+          (word))
+        (recipe_line
+          (word)
+          (word))))))
+
+================================================================================
+Conditionals, in recipe
+================================================================================
+foo:
+ifeq (x,y)
+	echo a
+else
+	echo b
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (ordinary_rule
+    (targets
+      (word)))
+  (ERROR
+    (word)
+    (UNEXPECTED '\n')
+    (UNEXPECTED '\n')
+    (UNEXPECTED '\n')))
+
+================================================================================
+Conditionals, rules, recipe, prec.right
+================================================================================
+ifeq (a,b)
+all:
+	echo foo
+
+	echo foo
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (ERROR
+    (word)
+    (UNEXPECTED '\n')
+    (UNEXPECTED '\n')
+    (UNEXPECTED '\n')))
+
+================================================================================
+Conditionals, in recipe, in consequence
+================================================================================
+ifneq (a,b)
+all:
+ifeq (a,b)
+	echo foo
+else
+	echo bar
+endif
+endif
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (ERROR
+    (word)
+    (UNEXPECTED '\n')
+    (UNEXPECTED '\n')
+    (word)
+    (UNEXPECTED '\n')
+    (UNEXPECTED '\n')
+    (UNEXPECTED '\n')
+    (UNEXPECTED '\n')))

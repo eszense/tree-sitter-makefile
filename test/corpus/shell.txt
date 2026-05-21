@@ -1,0 +1,164 @@
+================================================================================
+Shell function (AKA command expansion)
+================================================================================
+v = $(shell echo *.ls)
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (variable_assignment
+    (variable_name
+      (word))
+    (text
+      (function_call
+        (function_name)
+        (text
+          (word)
+          (word))))))
+
+================================================================================
+Shell function, line split
+================================================================================
+v = $(shell echo foo\
+	bar\
+baz)
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (variable_assignment
+    name: (variable_name
+      (word))
+    value: (text
+      (function_call
+        function: (function_name)
+        (text
+          (word))
+        (ERROR
+          (UNEXPECTED '\n'))))))
+
+================================================================================
+Shell function, line split, condensate whitespace
+================================================================================
+v = $(shell echo foo$\
+	bar)
+
+v = $(shell echo foo$ bar)
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (variable_assignment
+    name: (variable_name
+      (word))
+    value: (text
+      (function_call
+        function: (function_name)
+        (text
+          (word)
+          (word)
+          (word)))))
+  (variable_assignment
+    name: (variable_name
+      (word))
+    value: (text
+      (function_call
+        function: (function_name)
+        (text
+          (word)
+          (word)
+          (word))))))
+
+================================================================================
+Shell function, escaped delimiter '\)'
+================================================================================
+v = $(shell echo "\(foo\)")
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (variable_assignment
+    name: (variable_name
+      (word))
+    value: (text
+      (function_call
+        function: (function_name)
+        (text
+          (word)
+          (string))))))
+
+================================================================================
+Shell function, escaped dolar signal
+================================================================================
+v = $(shell echo $$PWD)
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (variable_assignment
+    name: (variable_name
+      (word))
+    value: (text
+      (function_call
+        function: (function_name)
+        (text
+          (word)
+          (word))))))
+
+================================================================================
+Shell function, variable reference
+================================================================================
+v = $(shell echo $(foo) ${bar})
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (variable_assignment
+    name: (variable_name
+      (word))
+    value: (text
+      (function_call
+        function: (function_name)
+        (text
+          (word)
+          (variable_reference
+            (text
+              (word)))
+          (variable_reference
+            (text
+              (word))))))))
+
+================================================================================
+Shell assignment (AKA command expansion)
+================================================================================
+v != echo *.ls
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (variable_assignment
+    name: (variable_name
+      (word))
+    value: (text
+      (word)
+      (word))))
+
+================================================================================
+Shell assignment, line split
+================================================================================
+v != echo foo\
+	bar\
+baz
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (variable_assignment
+    name: (variable_name
+      (word))
+    value: (text
+      (word)))
+  (ERROR
+    (word)
+    (word)
+    (UNEXPECTED '\n')))
