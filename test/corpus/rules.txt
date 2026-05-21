@@ -8,13 +8,13 @@ target:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word)))
-  (rule
+  (ordinary_rule
     (targets
       (word)))
-  (rule
+  (ordinary_rule
     (targets
       (word))))
 
@@ -26,7 +26,7 @@ target %.o *.o:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word)
       (word)
@@ -41,19 +41,17 @@ foo(bar baz):
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (archive
-        archive: (word)
-        members: (list
-          (word)))))
-  (rule
+        (word)
+        (word))))
+  (ordinary_rule
     (targets
       (archive
-        archive: (word)
-        members: (list
-          (word)
-          (word))))))
+        (word)
+        (word)
+        (word)))))
 
 ================================================================================
 Rule, grouped targets
@@ -63,7 +61,7 @@ foo %.n *.o &:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word)
       (word)
@@ -79,20 +77,20 @@ target: *.d
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word)))
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word)))
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word))))
 
 ================================================================================
@@ -103,10 +101,10 @@ target: foo %.b c.o
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word)
       (word)
       (word))))
@@ -119,19 +117,17 @@ target: foo(foo) bar(foo bar)
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (archive
-        archive: (word)
-        members: (list
-          (word)))
+        (word)
+        (word))
       (archive
-        archive: (word)
-        members: (list
-          (word)
-          (word))))))
+        (word)
+        (word)
+        (word)))))
 
 ================================================================================
 Rule, pre-requisites, normal, multiple, splited lines, one per line
@@ -143,10 +139,10 @@ c.o
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word)
       (word)
       (word))))
@@ -161,10 +157,10 @@ foo %.b c.o
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word)
       (word)
       (word)
@@ -183,10 +179,10 @@ foo: | bar
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    order_only: (prerequisites
+    (prerequisites
       (word))))
 
 ================================================================================
@@ -199,10 +195,10 @@ foo %.b c.o
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    order_only: (prerequisites
+    (prerequisites
       (word)
       (word)
       (word)
@@ -223,13 +219,12 @@ foobar
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word)
-      (word))
-    order_only: (prerequisites
+      (word)
       (word)
       (word))))
 
@@ -244,14 +239,12 @@ target:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
-      (word))
-    (recipe))
-  (rule
+      (word)))
+  (ordinary_rule
     (targets
-      (word))
-    (recipe)))
+      (word))))
 
 ================================================================================
 Rule, recipe, single line
@@ -262,12 +255,12 @@ target:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)))))
+    (recipe_line
+      (word)
+      (string))))
 
 ================================================================================
 Rule, recipe, single line, custom .RECIPEPREFIX I (TODO)
@@ -279,6 +272,19 @@ target:
 
 --------------------------------------------------------------------------------
 
+(makefile
+  (variable_assignment
+    (variable_name
+      (word))
+    (text
+      (word)))
+  (ordinary_rule
+    (targets
+      (word)))
+  (ERROR
+    (word)
+    (UNEXPECTED 'o')
+    (UNEXPECTED '\n')))
 
 ================================================================================
 Rule, recipe, single line, custom .RECIPEPREFIX II (TODO)
@@ -290,6 +296,19 @@ aecho "foobar"
 
 --------------------------------------------------------------------------------
 
+(makefile
+  (variable_assignment
+    (variable_name
+      (word))
+    (text
+      (word)))
+  (ordinary_rule
+    (targets
+      (word)))
+  (ERROR
+    (word)
+    (UNEXPECTED 'o')
+    (UNEXPECTED '\n')))
 
 ================================================================================
 Rule, recipe, single line, custom .RECIPEPREFIX III (TODO)
@@ -301,6 +320,19 @@ target: ;
 
 --------------------------------------------------------------------------------
 
+(makefile
+  (variable_assignment
+    (variable_name
+      (word))
+    (text
+      (word)))
+  (ordinary_rule
+    (targets
+      (word)))
+  (ERROR
+    (word)
+    (UNEXPECTED 'o')
+    (UNEXPECTED '\n')))
 
 ================================================================================
 Rule, recipe, single line, suppress echoing
@@ -313,18 +345,18 @@ target: ; @echo "foobar"
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text))))
-  (rule
+    (recipe_line
+      (word)
+      (string)))
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)))))
+    (recipe_line
+      (word)
+      (string))))
 
 ================================================================================
 Rule, recipe, single line, NOT comment
@@ -335,12 +367,10 @@ target:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)))))
+    (comment)))
 
 ================================================================================
 Rule, recipe, single line, splitted
@@ -356,20 +386,18 @@ target:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text))))
-  (rule
+    (recipe_line
+      (word)
+      (string)))
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text)))))
+    (recipe_line
+      (word)
+      (string))))
 
 ================================================================================
 Rule, recipe, single line, splited, supress echoing
@@ -385,20 +413,18 @@ target:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text))))
-  (rule
+    (recipe_line
+      (word)
+      (string)))
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text)))))
+    (recipe_line
+      (word)
+      (string))))
 
 ================================================================================
 Rule, recipe, single line, splited, escape
@@ -410,13 +436,12 @@ target:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text)))))
+    (recipe_line
+      (word)
+      (string))))
 
 ================================================================================
 Rule, recipe, single line, splited, backslash (sed)
@@ -424,14 +449,16 @@ Rule, recipe, single line, splited, backslash (sed)
 target:
 	sed -e 's/\([^-]*-g\)/r\1/'
 
----
+--------------------------------------------------------------------------------
 
 (makefile
-  (rule
-    (targets (word))
-    (recipe
-      (recipe_line
-        (shell_text)))))
+  (ordinary_rule
+    (targets
+      (word))
+    (recipe_line
+      (word)
+      (word)
+      (string))))
 
 ================================================================================
 Rule, recipe, multiple lines
@@ -444,16 +471,15 @@ target:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text))
-      (recipe_line
-        (shell_text))
-      (recipe_line
-        (shell_text)))))
+    (recipe_line
+      (word))
+    (recipe_line
+      (word))
+    (recipe_line
+      (word))))
 
 ================================================================================
 Rule, recipe, multiple lines, comments
@@ -467,15 +493,15 @@ target:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text))
-      (comment)
-      (recipe_line
-        (shell_text)))))
+    (recipe_line
+      (word)))
+  (comment)
+  (ERROR
+    (word)
+    (UNEXPECTED '\n')))
 
 ================================================================================
 Rule, recipe, multiple lines, whitespace after ":"
@@ -487,13 +513,13 @@ all:
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text)))))
+    (recipe_line
+      (word))
+    (recipe_line
+      (word))))
 
 ================================================================================
 Rule, recipe, attached to targets-and-prerequisites, single line
@@ -506,18 +532,18 @@ target: ;
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text))))
-  (rule
+    (recipe_line
+      (word)
+      (string)))
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)))))
+    (recipe_line
+      (word)
+      (string))))
 
 ================================================================================
 Rule, recipe, attached to targets-and-prerequisites, single line, splited
@@ -531,20 +557,18 @@ target: ; echo "foo\
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text))))
-  (rule
+    (recipe_line
+      (word)
+      (string)))
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text)))))
+    (recipe_line
+      (word)
+      (string))))
 
 ================================================================================
 Rule, recipe, attached to targets-and-prerequisites, multiple lines
@@ -558,20 +582,18 @@ target: ; @echo "foo\
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text))))
-  (rule
+    (recipe_line
+      (word)
+      (string)))
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text)))))
+    (recipe_line
+      (word)
+      (string))))
 
 ================================================================================
 Rule, recipe, blank lines
@@ -596,26 +618,24 @@ bar"
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text)
-        (shell_text))
-      (recipe_line
-        (shell_text))))
-  (rule
+    (recipe_line
+      (word)
+      (string))
+    (recipe_line
+      (word)
+      (string)))
+  (ordinary_rule
     (targets
       (word))
-    (recipe
-      (recipe_line
-        (shell_text)
-        (shell_text)
-        (shell_text))
-      (recipe_line
-        (shell_text)))))
+    (recipe_line
+      (word)
+      (string))
+    (recipe_line
+      (word)
+      (string))))
 
 ================================================================================
 Rule, recipe, automatic variable I
@@ -626,16 +646,17 @@ Rule, recipe, automatic variable I
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word))
-    (recipe
-      (recipe_line
-        (shell_text
-          (automatic_variable)
-          (automatic_variable))))))
+    (recipe_line
+      (word)
+      (word)
+      (word)
+      (word)
+      (word))))
 
 ================================================================================
 Rule, recipe, automatic variable II
@@ -646,16 +667,17 @@ Rule, recipe, automatic variable II
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word))
-    (recipe
-      (recipe_line
-        (shell_text
-          (automatic_variable)
-          (automatic_variable))))))
+    (recipe_line
+      (word)
+      (word)
+      (word)
+      (automatic_variable)
+      (automatic_variable))))
 
 ================================================================================
 Rule, recipe, automatic variable, file and directory names variants
@@ -667,19 +689,23 @@ foo : bar/lose
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word))
-    (recipe
-      (recipe_line
-        (shell_text
-          (automatic_variable)))
-      (recipe_line
-        (shell_text
-          (automatic_variable)
-          (automatic_variable))))))
+    (recipe_line
+      (word)
+      (variable_reference
+        (text
+          (word))))
+    (recipe_line
+      (word)
+      (variable_reference
+        (text
+          (word)))
+      (word)
+      (word))))
 
 ================================================================================
 Rule, recipe, automatic variable, secondary expansion I
@@ -689,15 +715,15 @@ foo: foo.1 bar.1 $$< $$^ $$+
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
       (word)
       (word)
-      (automatic_variable)
-      (automatic_variable)
-      (automatic_variable))))
+      (word)
+      (word)
+      (word))))
 
 ================================================================================
 Rule, recipe, automatic variable, secondary expansion II
@@ -707,14 +733,14 @@ Rule, recipe, automatic variable, secondary expansion II
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
-      (automatic_variable)
-      (automatic_variable)
-      (automatic_variable)
-      (automatic_variable))))
+    (prerequisites
+      (word)
+      (word)
+      (word)
+      (word))))
 
 ================================================================================
 Rule, complete
@@ -725,16 +751,14 @@ target: prereq | prereq2
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (ordinary_rule
     (targets
       (word))
-    normal: (prerequisites
+    (prerequisites
+      (word)
       (word))
-    order_only: (prerequisites
-      (word))
-    (recipe
-      (recipe_line
-        (shell_text)))))
+    (recipe_line
+      (word))))
 
 ================================================================================
 Rule, static pattern
@@ -744,13 +768,12 @@ foo.o bar.o: %.o: %.c
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (static_pattern_rule
     (targets
       (word)
       (word))
-    target: (pattern_list
-      (word))
-    prerequisite: (pattern_list
+    (word)
+    (prerequisites
       (word))))
 
 ================================================================================
@@ -761,10 +784,9 @@ foo : bar : baz
 --------------------------------------------------------------------------------
 
 (makefile
-  (rule
+  (static_pattern_rule
     (targets
       (word))
-    target: (pattern_list
-      (word))
-    prerequisite: (pattern_list
+    (word)
+    (prerequisites
       (word))))
